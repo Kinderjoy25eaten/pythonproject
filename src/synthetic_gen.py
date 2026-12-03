@@ -1,17 +1,16 @@
-import pandas as pd
-from sdv.metadata import SingleTableMetadata
+from sdv.metadata import Metadata
 from sdv.single_table import GaussianCopulaSynthesizer
 
+
 def build_fake_data(data, n):
-    # get schema
-    meta = SingleTableMetadata()
-    meta.detect_from_dataframe(data)
-    
-    # train copula
+    meta = Metadata.detect_from_dataframe(
+        data=data,
+        table_name='health_data'
+    )
+
     copula = GaussianCopulaSynthesizer(meta)
     copula.fit(data)
-    
-    # generate rows
+
     fake = copula.sample(num_rows=n)
-    
+
     return fake, meta

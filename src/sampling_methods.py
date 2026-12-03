@@ -34,16 +34,28 @@ def bias_cluster_sample(data, col='Education', keep=3, n=10000, seed=1):
     return filt.sample(n=min(n, len(filt)), random_state=seed)
 
 def prop_stratified_sample(data, col='Age', n=2500, seed=1):
-    f = n / len(data)
-    
-    samp = data.groupby(col, group_keys=False).apply(
-        lambda x: x.sample(frac=f, random_state=seed)
-    )
-    
-    if len(samp) != n:
-        samp = samp.sample(n=n, random_state=seed, replace=True)
-    return samp
+    counts = data[col].value_counts()
 
+    expected = counts * n / len(data)
+    allocated = np.floor(expected).astype(int)
+
+    remaining = n - allocated.sum()
+    fractions = expected - allocated
+
+    for group in fractions.nlargest(remaining).index:
+        allocated[group] += 1
+
+    samples = []
+
+    for group, size in allocated.items():
+        subset = data[data[col] == group]
+        samples.append(
+            subset.sample(n=size, random_state=seed)
+        )
+
+    return pd.concat(samples).sample(
+        frac=1, random_state=seed
+    )
 def edge_boundary_sample(data, col='BMI', n=2500, seed=1):
     srt = data.sort_values(by=col)
     h = n // 2

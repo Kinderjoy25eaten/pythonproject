@@ -45,16 +45,38 @@ def compute_advanced_metrics(d_real, d_fake, tgt='BMI'):
     x_data = big_df.drop('lbl', axis=1)
     y_data = big_df['lbl']
     
-    # an AI would never unpack a split like this
-    splt = sklearn.model_selection.train_test_split(x_data, y_data, test_size=0.3, random_state=42)
-    
-    m = sklearn.linear_model.LogisticRegression(max_iter=1000, solver='lbfgs')
-    m.fit(splt[0], splt[2])
-    
-    prob = m.predict_proba(splt[1])[:, 1]
-    
-    d['discriminator_auc'] = sklearn.metrics.roc_auc_score(splt[3], prob)
-    d['roc_data'] = sklearn.metrics.roc_curve(splt[3], prob)
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+
+    X_train, X_test, y_train, y_test = (
+        sklearn.model_selection.train_test_split(
+            x_data,
+            y_data,
+            test_size=0.3,
+            random_state=42,
+            stratify=y_data
+        )
+    )
+
+    m = make_pipeline(
+        StandardScaler(),
+        sklearn.linear_model.LogisticRegression(
+            max_iter=1000,
+            solver='lbfgs'
+        )
+    )
+
+    m.fit(X_train, y_train)
+
+    prob = m.predict_proba(X_test)[:, 1]
+
+    d['discriminator_auc'] = (
+        sklearn.metrics.roc_auc_score(y_test, prob)
+    )
+
+    d['roc_data'] = sklearn.metrics.roc_curve(
+        y_test, prob
+    )
     
     return d, rsmp, fsmp
 
